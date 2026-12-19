@@ -2,7 +2,7 @@
 <html>
   <head>
     <link rel="stylesheet" type="text/css" href="/static/simple-datatables-style.css">
-    <script src="{{url_for('todo-item.static', filename='socketio-2.3.0.js')}}"></script>
+    <script src="{{url_for('todo-item.static', filename='socketio-4.1.2.js')}}"></script>
     <script src="{{url_for('todo-item.static', filename='element.js')}}"></script>
     <script type="module" src="{{url_for('todo-item.webcomponent')}}"></script>
   </head>
@@ -27,8 +27,8 @@
       type: "json"
     }});
     dataTable.columns().sort(0, 'asc');
-    io().on("Todo.update", function(index) {
-      get("/Todo/"+index).then(todo => {
+    io().on("todo.update", function(index) {
+      get("/todo/"+index).then(todo => {
         // Fix display problems: Convert all values to string
         Object.keys(todo).forEach(function(key) {
           todo[key] = String(todo[key])

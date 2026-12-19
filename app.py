@@ -30,13 +30,13 @@ if __name__ == "__main__":
         """Simulate a client generating random data"""
         sleep(2)
         while not thread_stop_event.isSet():
-            tasks = get("http://127.0.0.1:5000/Todo/all").json()['items']
+            tasks = get("http://127.0.0.1:5000/todo/all").json()['items']
             sleep(1)
             for task_number in tasks:
-                task = get("http://127.0.0.1:5000/Todo/"+str(task_number)).json()
+                task = get("http://127.0.0.1:5000/todo/"+str(task_number)).json()
                 # Add some % to the task and POST it
                 task['progress'] = str( min(int(task['progress'][0:-1])+randint(0,5), 100) )+'%'
-                post("http://127.0.0.1:5000/Todo", json=task)
+                post("http://127.0.0.1:5000/todo", json=task)
                 sleep(0.2)
     Thread(target = mock).start()
     TodoApp().runApp()
