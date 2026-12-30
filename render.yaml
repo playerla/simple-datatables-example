@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: simple-datatables-example
+    runtime: python
+    plan: free
+    region: frankfurt
+    buildCommand: pip install -r requirements.txt
+    # gevent: one SSE stream per page must not pin a thread.
+    # keep-alive 75: behind Render's LB the 2s default races reuse.
+    startCommand: gunicorn --worker-class gevent --workers 1 --keep-alive 75 --bind 0.0.0.0:$PORT app:app
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7

@@ -5,6 +5,7 @@ from requests import get, post
 from time import sleep
 from random import randint, sample
 from sample_data import sample_todos
+import os
 
 class Todo(db.Model):
     """Todo webcomponent model"""
@@ -31,23 +32,33 @@ class TodoApp(FlaskWelApp):
                 db.session.add_all(Todo(**row) for row in sample_todos())
                 db.session.commit()
 
-if __name__ == "__main__":
-    thread_stop_event = Event()
-    def mock():
-        """Simulate a client generating random data"""
-        sleep(2)
-        while not thread_stop_event.isSet():
-            tasks = get("http://127.0.0.1:5000/todo/all").json()['items']
+app = TodoApp()
+
+thread_stop_event = Event()
+def mock():
+    """Simulate a client generating random data"""
+    base = "http://127.0.0.1:" + os.environ.get("PORT", "5000")
+    sleep(2)
+    while not thread_stop_event.isSet():
+        try:
+            tasks = get(base + "/todo/all").json()['items']
             sleep(1)
             # Update a few random rows per cycle, not all of them:
             # enough to watch live updates without flooding the page.
             for task_number in sample(tasks, min(5, len(tasks))):
-                task = get("http://127.0.0.1:5000/todo/"+str(task_number)).json()
+                task = get(base + "/todo/"+str(task_number)).json()
                 # Add some % to the task and POST it
                 task['progress'] = str( min(int(task['progress'][0:-1])+randint(0,5), 100) )+'%'
-                post("http://127.0.0.1:5000/todo", json=task)
+                post(base + "/todo", json=task)
                 sleep(0.2)
-    Thread(target = mock).start()
-    TodoApp().runApp()
+        except Exception:
+            sleep(2)  # server not up yet (cold start)
+
+# Start at import so the demo also lives under gunicorn (Render),
+# not only `python app.py`. One worker, so one mock thread.
+Thread(target=mock, daemon=True).start()
+
+if __name__ == "__main__":
+    app.runApp()
     print("stopping...")
     thread_stop_event.set()
