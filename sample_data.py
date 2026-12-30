@@ -1,5 +1,4 @@
-"""Deterministic sample rows, enough to demo the table and the
-component list at scale. Generated, not stored: no big data file."""
+"""Deterministic sample rows, enough to demo the table at scale. Generated, not stored: no big data file."""
 
 SAMPLE_SIZE = 1000
 

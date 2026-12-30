@@ -2,8 +2,6 @@
 <html>
   <head>
     <link rel="stylesheet" type="text/css" href="/static/simple-datatables-style.css">
-    <script src="{{url_for('todo-item.static', filename='element.js')}}"></script>
-    <script type="module" src="{{url_for('todo-item.webcomponent')}}"></script>
   </head>
   <body>
       <table id="example" class="display nowrap" style="width:100%">
@@ -16,8 +14,6 @@
               </tr>
           </thead>
       </table>
-  <form-todo-item></form-todo-item>
-  <ul-todo-item></ul-todo-item>
   <script type="module">
     import {DataTable} from "/static/simple-datatables.js";
     const get = async (url) => { return (await fetch(url)).json(); }

@@ -25,8 +25,7 @@ class TodoApp(FlaskWelApp):
         # TodoApp main page
         self.add_url_rule('/', "TodoApp", lambda : render_template('app.html'))
         self.add_url_rule('/data', view_func=data)
-        # Seed sample rows once, so the table and component list
-        # demo at scale (see sample_data.py).
+        # Seed sample rows once, so the table demos at scale (see sample_data.py).
         with self.app_context():
             if not db.session.query(Todo).first():
                 db.session.add_all(Todo(**row) for row in sample_todos())
