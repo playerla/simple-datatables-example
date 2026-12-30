@@ -3,7 +3,8 @@ from flask import render_template, jsonify, request
 from threading import Thread, Event
 from requests import get, post
 from time import sleep
-from random import randint
+from random import randint, sample
+from sample_data import sample_todos
 
 class Todo(db.Model):
     """Todo webcomponent model"""
@@ -23,6 +24,12 @@ class TodoApp(FlaskWelApp):
         # TodoApp main page
         self.add_url_rule('/', "TodoApp", lambda : render_template('app.html'))
         self.add_url_rule('/data', view_func=data)
+        # Seed sample rows once, so the table and component list
+        # demo at scale (see sample_data.py).
+        with self.app_context():
+            if not db.session.query(Todo).first():
+                db.session.add_all(Todo(**row) for row in sample_todos())
+                db.session.commit()
 
 if __name__ == "__main__":
     thread_stop_event = Event()
@@ -32,7 +39,9 @@ if __name__ == "__main__":
         while not thread_stop_event.isSet():
             tasks = get("http://127.0.0.1:5000/todo/all").json()['items']
             sleep(1)
-            for task_number in tasks:
+            # Update a few random rows per cycle, not all of them:
+            # enough to watch live updates without flooding the page.
+            for task_number in sample(tasks, min(5, len(tasks))):
                 task = get("http://127.0.0.1:5000/todo/"+str(task_number)).json()
                 # Add some % to the task and POST it
                 task['progress'] = str( min(int(task['progress'][0:-1])+randint(0,5), 100) )+'%'
