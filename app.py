@@ -1,4 +1,4 @@
-from flask_socketio_lit_html.webcomponent_base import FlaskWelApp, db
+from flask_wel.webcomponent_base import FlaskWelApp, db
 from flask import render_template, jsonify, request
 from threading import Thread, Event
 from requests import get, post
