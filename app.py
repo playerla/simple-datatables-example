@@ -1,9 +1,11 @@
-from flask_socketio_lit_html.webcomponent_base import FlaskWelApp, db
+from flask_wel.webcomponent_base import FlaskWelApp, db
 from flask import render_template, jsonify, request
 from threading import Thread, Event
 from requests import get, post
-from time import sleep
-from random import randint
+from time import sleep, monotonic
+from random import randint, choice
+from sample_data import sample_todos
+import os
 
 class Todo(db.Model):
     """Todo webcomponent model"""
@@ -23,22 +25,43 @@ class TodoApp(FlaskWelApp):
         # TodoApp main page
         self.add_url_rule('/', "TodoApp", lambda : render_template('app.html'))
         self.add_url_rule('/data', view_func=data)
+        # Seed sample rows once, so the table demos at scale (see sample_data.py).
+        with self.app_context():
+            if not db.session.query(Todo).first():
+                db.session.add_all(Todo(**row) for row in sample_todos())
+                db.session.commit()
+
+app = TodoApp()
+
+thread_stop_event = Event()
+def mock():
+    """Simulate a client generating random data"""
+    base = "http://127.0.0.1:" + os.environ.get("PORT", "5000")
+    sleep(2)
+    # One update every 50 ms (20/s, under the table's ~30/s display
+    # ceiling): with 250 rows and 50/page, changes are visible often.
+    deadline = monotonic()
+    tasks = []
+    while not thread_stop_event.isSet():
+        try:
+            if not tasks:
+                tasks = get(base + "/todo/all").json()['items']
+            task = get(base + "/todo/"+str(choice(tasks))).json()
+            # Add some % to the task and POST it, wrapping past 100
+            task['progress'] = str((int(task['progress'][0:-1])+randint(1, 5)) % 101)+'%'
+            post(base + "/todo", json=task)
+        except Exception:
+            sleep(2)  # server not up yet (cold start)
+            deadline = monotonic()
+            continue
+        deadline += 0.05
+        sleep(max(0, deadline - monotonic()))
+
+# Start at import so the demo also lives under gunicorn (Render),
+# not only `python app.py`. One worker, so one mock thread.
+Thread(target=mock, daemon=True).start()
 
 if __name__ == "__main__":
-    thread_stop_event = Event()
-    def mock():
-        """Simulate a client generating random data"""
-        sleep(2)
-        while not thread_stop_event.isSet():
-            tasks = get("http://127.0.0.1:5000/todo/all").json()['items']
-            sleep(1)
-            for task_number in tasks:
-                task = get("http://127.0.0.1:5000/todo/"+str(task_number)).json()
-                # Add some % to the task and POST it
-                task['progress'] = str( min(int(task['progress'][0:-1])+randint(0,5), 100) )+'%'
-                post("http://127.0.0.1:5000/todo", json=task)
-                sleep(0.2)
-    Thread(target = mock).start()
-    TodoApp().runApp()
+    app.runApp()
     print("stopping...")
     thread_stop_event.set()
