@@ -17,10 +17,13 @@
   <script type="module">
     import {DataTable} from "/static/simple-datatables.js";
     const get = async (url) => { return (await fetch(url)).json(); }
-    const dataTable = new DataTable("#example", {  ajax: {
-      url: "{{url_for('data')}}",
-      type: "json"
-    }});
+    const dataTable = new DataTable("#example", {
+      perPage: 50,
+      perPageSelect: [10, 50, 250],
+      ajax: {
+        url: "{{url_for('data')}}",
+        type: "json"
+      }});
     dataTable.columns().sort(0, 'asc');
     new EventSource("/webcomponent-events").addEventListener("todo.update", function(event) {
       const index = event.data;

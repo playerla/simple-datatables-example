@@ -2,8 +2,8 @@ from flask_wel.webcomponent_base import FlaskWelApp, db
 from flask import render_template, jsonify, request
 from threading import Thread, Event
 from requests import get, post
-from time import sleep
-from random import randint, sample
+from time import sleep, monotonic
+from random import randint, choice
 from sample_data import sample_todos
 import os
 
@@ -38,20 +38,24 @@ def mock():
     """Simulate a client generating random data"""
     base = "http://127.0.0.1:" + os.environ.get("PORT", "5000")
     sleep(2)
+    # One update every 50 ms (20/s, under the table's ~30/s display
+    # ceiling): with 250 rows and 50/page, changes are visible often.
+    deadline = monotonic()
+    tasks = []
     while not thread_stop_event.isSet():
         try:
-            tasks = get(base + "/todo/all").json()['items']
-            sleep(1)
-            # Update a few random rows per cycle, not all of them:
-            # enough to watch live updates without flooding the page.
-            for task_number in sample(tasks, min(5, len(tasks))):
-                task = get(base + "/todo/"+str(task_number)).json()
-                # Add some % to the task and POST it
-                task['progress'] = str( min(int(task['progress'][0:-1])+randint(0,5), 100) )+'%'
-                post(base + "/todo", json=task)
-                sleep(0.2)
+            if not tasks:
+                tasks = get(base + "/todo/all").json()['items']
+            task = get(base + "/todo/"+str(choice(tasks))).json()
+            # Add some % to the task and POST it, wrapping past 100
+            task['progress'] = str((int(task['progress'][0:-1])+randint(1, 5)) % 101)+'%'
+            post(base + "/todo", json=task)
         except Exception:
             sleep(2)  # server not up yet (cold start)
+            deadline = monotonic()
+            continue
+        deadline += 0.05
+        sleep(max(0, deadline - monotonic()))
 
 # Start at import so the demo also lives under gunicorn (Render),
 # not only `python app.py`. One worker, so one mock thread.
